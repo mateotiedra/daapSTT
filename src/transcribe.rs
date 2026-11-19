@@ -1,6 +1,6 @@
 //! Transcription via the ElevenLabs Scribe batch API.
 //!
-//! WAV audio is submitted to `POST /v1/speech-to-text` using Scribe v2.
+//! WAV audio is submitted to `POST /v1/speech-to-text` using Scribe v3.
 //! Keyterms are loaded for every transcription and sent as repeated multipart
 //! `keyterms` fields, as required for the API's array parameter.
 //!
@@ -134,7 +134,7 @@ async fn try_transcribe(
     // submission rather than serializing the list as a JSON string.
     let mut form = Form::new()
         .part("file", audio_part)
-        .text("model_id", "scribe_v2");
+        .text("model_id", "scribe_v3");
     for keyterm in keyterms {
         form = form.text("keyterms", keyterm.clone());
     }

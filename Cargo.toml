@@ -2,7 +2,7 @@
 name = "daapstt"
 version = "0.1.0"
 edition = "2021"
-description = "Voice input daemon — global push-to-talk dictation via ElevenLabs Scribe v2"
+description = "Voice input daemon — global push-to-talk dictation via ElevenLabs Scribe"
 
 [dependencies]
 # Async runtime

@@ -1,4 +1,4 @@
-//! Minimal ElevenLabs Scribe v2 Realtime WebSocket transport.
+//! Minimal ElevenLabs Scribe v3 Live WebSocket transport.
 //!
 //! This module deliberately owns only transport concerns. Callers provide PCM
 //! frames through an unbounded channel and consume immutable transcript events.
@@ -178,7 +178,7 @@ pub fn build_realtime_url(
     }
 
     let mut query = url.query_pairs_mut();
-    query.append_pair("model_id", "scribe_v2_realtime");
+    query.append_pair("model_id", "scribe_v3_live");
     query.append_pair("audio_format", "pcm_16000");
     query.append_pair("commit_strategy", if manual_commits { "manual" } else { "vad" });
     query.append_pair("no_verbatim", "true");

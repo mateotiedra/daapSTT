@@ -1,4 +1,4 @@
-//! Voice Input Daemon — global push-to-talk dictation via ElevenLabs Scribe v2.
+//! Voice Input Daemon — global push-to-talk dictation via ElevenLabs Scribe.
 
 mod audio;
 mod clipboard;

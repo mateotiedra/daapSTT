@@ -2,7 +2,7 @@
 
 Global push-to-talk speech-to-text dictation for Wayland. Hold **Alt+Space**, or hold your mouse's **Forward** button for half a second, speak, release — your words appear in the active window.
 
-Uses [ElevenLabs Scribe v2](https://elevenlabs.io/docs/speech-to-text) for transcription: no GPU, CUDA, or local model files are required.
+Uses [ElevenLabs Scribe](https://elevenlabs.io/docs/overview/capabilities/speech-to-text) for transcription: no GPU, CUDA, or local model files are required.
 
 ## How It Works
 
@@ -79,7 +79,7 @@ The daemon also mutes other apps' currently active microphone capture streams wh
 
 Outside native IBus realtime, speaking standalone `banana` (case-insensitive) triggers a native clipboard paste rather than typing a replacement. Text is wrapped in double quotes, while images get one space before and after. It supports multiline text and images; text uses **Ctrl+Shift+V** only in Kitty and **Ctrl+V** in every other app, while images use **Ctrl+V**. All occurrences are recognized, including punctuation-adjacent ones but not those inside longer words. Live keyboard delivery pastes when recognition becomes a stable committed segment. Deferred and Batch delivery wait until their final delivery phase.
 
-Realtime mode streams audio to Scribe v2 Realtime and displays live partial text while you speak. It removes filler words, false starts, and non-speech sounds. Chrome/Chromium on native Wayland or XWayland and Discord on XWayland use the opt-in native IBus transport below. Other native Wayland windows receive live keyboard edits through `wtype`. Other XWayland windows and native Wayland Discord retain deferred delivery: no marker or partial text while Alt+Space is held, then the stable transcript after Alt is released.
+Realtime mode streams audio to Scribe v3 Live and displays live partial text while you speak. It removes filler words, false starts, and non-speech sounds. Chrome/Chromium on native Wayland or XWayland and Discord on XWayland use the opt-in native IBus transport below. Other native Wayland windows receive live keyboard edits through `wtype`. Other XWayland windows and native Wayland Discord retain deferred delivery: no marker or partial text while Alt+Space is held, then the stable transcript after Alt is released.
 
 Keyboard delivery inserts `§` at recording start and removes it before inserting the first transcript. Chrome never uses this path: physical-key mappings can drop spaces, trigger shortcuts or corrupt non-BMP characters. A missing or failed Chrome IME session is reported, without recording on begin failure and without keyboard fallback.
 
@@ -159,7 +159,7 @@ daapstt keyterms remove "ElevenLabs Scribe"
 
 Batch transcription accepts up to 1,000 stored keyterms. Realtime sessions send only the first 50, matching the realtime API limit.
 
-ElevenLabs Scribe v2 transcription costs $0.22/hour base. Keyterm prompting adds $0.05/hour.
+ElevenLabs lists base rates of $0.20 per audio hour for Batch (Scribe v3) and $0.22 for Realtime (Scribe v3 Live). Keyterm prompting costs extra; see [ElevenLabs API pricing](https://elevenlabs.io/pricing/api?price.section=speech_to_text).
 
 ## Configuration
 
