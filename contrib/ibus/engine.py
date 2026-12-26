@@ -491,14 +491,14 @@ class Bridge:
             and self._global_engine_name() == NAME
         )
 
-    def invalidate(self, reason, engine=None, notify=True, restore=True):
+    def invalidate(self, reason, engine=None, notify=True, restore=True, clear_preedit=True):
         if self.session is None or (engine is not None and engine is not self.engine):
             return
         old_session = self.session
         current = self.engine
         previous = self.previous
         self.session = self.engine = self.context = self.generation = self.previous = None
-        if current is not None:
+        if clear_preedit and current is not None:
             current.preedit("")
         if notify:
             self.send({"event": "cancelled", "session": old_session, "reason": reason})
@@ -602,11 +602,13 @@ class Bridge:
         elif operation == "commit":
             # Clearing/committing can synchronously reset and refocus Chromium.
             # Suppress those invalidations: successful return means the one
-            # native commit was accepted. Queue its ACK before restoring.
+            # native commit was accepted. Commit before clearing preedit so
+            # Wayland input-method-v2 sends commit_string with the current
+            # serial, then hide preedit to release the keyboard grab.
             self.commit_in_progress = True
             try:
-                engine.preedit("")
                 engine.commit_text(IBus.Text.new_from_string(request["text"]))
+                engine.preedit("")
             except Exception:
                 self.commit_in_progress = False
                 self.invalidate("disabled", notify=False)
@@ -614,7 +616,7 @@ class Bridge:
                 return
             self.commit_in_progress = False
             self.reply(request)
-            self.invalidate("disabled", notify=False)
+            self.invalidate("disabled", notify=False, clear_preedit=False)
         else:
             engine.preedit("")
             self.reply(request)
