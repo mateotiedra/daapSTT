@@ -7,6 +7,7 @@ use tokio::process::Command;
 pub struct ActiveWindow {
     pub class: String,
     pub xwayland: bool,
+    pub title: Option<String>,
 }
 
 /// Extracts the active window metadata from `hyprctl -j activewindow` output.
@@ -18,6 +19,10 @@ fn window_from_hyprctl(output: &str) -> Option<ActiveWindow> {
             .get("xwayland")
             .and_then(serde_json::Value::as_bool)
             .unwrap_or(false),
+        title: window
+            .get("title")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned),
     })
 }
 
@@ -117,6 +122,7 @@ mod tests {
             Some(ActiveWindow {
                 class: "Google-chrome".to_owned(),
                 xwayland: true,
+                title: Some("field".to_owned()),
             })
         );
         assert_eq!(window_from_hyprctl("not json"), None);
@@ -126,6 +132,7 @@ mod tests {
             Some(ActiveWindow {
                 class: "firefox".to_owned(),
                 xwayland: false,
+                title: None,
             })
         );
     }

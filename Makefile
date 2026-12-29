@@ -7,7 +7,7 @@
 #   make run          Run in debug mode (foreground)
 #   make clean        Remove build artifacts
 
-.PHONY: build install install-ime uninstall run clean check test
+.PHONY: build install install-ime install-browser-bridge uninstall run clean check test
 
 BIN_NAME := daapstt
 BIN_DIR := $(HOME)/.local/bin
@@ -62,6 +62,22 @@ install-ime:
 	install -m 644 contrib/ibus/daapstt-ime.service $(SERVICE_DIR)/daapstt-ime.service
 	install -m 644 contrib/ibus/daapstt-ibus-wayland.service $(SERVICE_DIR)/daapstt-ibus-wayland.service
 	systemctl --user daemon-reload
+
+install-browser-bridge:
+	@echo "Installing Chrome Native Messaging host for browser STT passthrough..."
+	@mkdir -p $(BIN_DIR)
+	install -m 755 contrib/chrome-extension/daapstt-browser-bridge $(BIN_DIR)/daapstt-browser-bridge
+	@echo "  → $(BIN_DIR)/daapstt-browser-bridge"
+	@mkdir -p $(HOME)/.config/google-chrome/NativeMessagingHosts $(HOME)/.config/chromium/NativeMessagingHosts
+	sed 's|@BRIDGE_PATH@|$(BIN_DIR)/daapstt-browser-bridge|g' contrib/chrome-extension/com.daapstt.bridge.json.in > $(HOME)/.config/google-chrome/NativeMessagingHosts/com.daapstt.bridge.json
+	cp $(HOME)/.config/google-chrome/NativeMessagingHosts/com.daapstt.bridge.json $(HOME)/.config/chromium/NativeMessagingHosts/com.daapstt.bridge.json
+	@echo "  → $(HOME)/.config/google-chrome/NativeMessagingHosts/com.daapstt.bridge.json"
+	@echo "  → $(HOME)/.config/chromium/NativeMessagingHosts/com.daapstt.bridge.json"
+	@echo ""
+	@echo "Next, load the Chrome extension manually:"
+	@echo "  1. Open chrome://extensions and enable Developer mode"
+	@echo "  2. Click 'Load unpacked' and select: $(CURDIR)/contrib/chrome-extension"
+	@echo "  3. Refresh any open Gemini tab"
 
 uninstall:
 	@echo "Uninstalling $(BIN_NAME)..."

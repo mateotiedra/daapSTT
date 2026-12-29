@@ -15,6 +15,46 @@ fn wtype_command() -> Command {
     command
 }
 
+/// A keyboard shortcut combination injected via `wtype`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Shortcut {
+    pub ctrl: bool,
+    pub shift: bool,
+    pub alt: bool,
+    pub meta: bool,
+    pub key: &'static str,
+}
+
+/// Inject a keyboard shortcut into the active Wayland window.
+pub async fn send_shortcut(shortcut: Shortcut) -> Result<()> {
+    debug!("sending native shortcut: {}", shortcut.key);
+    run_wtype(&shortcut_args(shortcut), "native shortcut").await
+}
+
+fn shortcut_args(shortcut: Shortcut) -> Vec<&'static str> {
+    let modifiers = [
+        ("ctrl", shortcut.ctrl),
+        ("shift", shortcut.shift),
+        ("alt", shortcut.alt),
+        ("logo", shortcut.meta),
+    ];
+    let mut args = Vec::with_capacity(14);
+    for (name, active) in modifiers {
+        if active {
+            args.push("-M");
+            args.push(name);
+        }
+    }
+    args.extend(["-s", "100", "-P", shortcut.key, "-p", shortcut.key, "-s", "100"]);
+    for (name, active) in modifiers.into_iter().rev() {
+        if active {
+            args.push("-m");
+            args.push(name);
+        }
+    }
+    args
+}
+
 /// Type the marker character into the active window.
 pub async fn type_marker(marker: &str) -> Result<()> {
     debug!("typing marker");
@@ -223,6 +263,43 @@ async fn wait_for_wtype(mut child: tokio::process::Child, operation: &str) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn native_shortcut_command_sequences_are_exact() {
+        assert_eq!(
+            shortcut_args(Shortcut {
+                ctrl: true,
+                shift: true,
+                alt: false,
+                meta: false,
+                key: "d",
+            }),
+            [
+                "-M", "ctrl", "-M", "shift", "-s", "100", "-P", "d", "-p", "d", "-s", "100", "-m",
+                "shift", "-m", "ctrl"
+            ]
+        );
+        assert_eq!(
+            shortcut_args(Shortcut {
+                ctrl: true,
+                shift: false,
+                alt: false,
+                meta: false,
+                key: "v",
+            }),
+            ["-M", "ctrl", "-s", "100", "-P", "v", "-p", "v", "-s", "100", "-m", "ctrl"]
+        );
+        assert_eq!(
+            shortcut_args(Shortcut {
+                ctrl: false,
+                shift: false,
+                alt: false,
+                meta: false,
+                key: "F5",
+            }),
+            ["-s", "100", "-P", "F5", "-p", "F5", "-s", "100"]
+        );
+    }
 
     #[test]
     fn native_paste_command_sequences_are_exact() {

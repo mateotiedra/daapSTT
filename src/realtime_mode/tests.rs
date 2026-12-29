@@ -5,6 +5,7 @@ fn supported_apps_route_to_ime_before_the_xwayland_fallback() {
     let window = |class: &str, xwayland| crate::window::ActiveWindow {
         class: class.to_owned(),
         xwayland,
+        title: None,
     };
 
     for class in [

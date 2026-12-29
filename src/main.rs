@@ -1,6 +1,7 @@
 //! Voice Input Daemon — global push-to-talk dictation via ElevenLabs Scribe.
 
 mod audio;
+mod browser_bridge;
 mod clipboard;
 mod config;
 mod deliver;
@@ -11,6 +12,7 @@ mod live_text;
 mod media;
 mod mic;
 mod mode;
+mod native_stt;
 mod notify;
 mod placeholder;
 mod realtime;
@@ -49,6 +51,10 @@ impl RecordingState {
             let _ = deliver::backspace_marker().await;
             self.marker_active = false;
         }
+    }
+
+    pub(crate) async fn mute_audio_outputs(&mut self) {
+        media::mute_unmuted_outputs(&mut self.output_mute_state).await;
     }
 
     pub(crate) async fn mute_other_mic_apps(&mut self) {
@@ -116,7 +122,7 @@ fn parse_realtime_command(args: &[String]) -> Result<RealtimeCommand> {
 #[tokio::main]
 async fn main() -> Result<()> {
     if let Some(command) = std::env::args().nth(1) {
-        return run_command(command, std::env::args().skip(2));
+        return run_command(command, std::env::args().skip(2)).await;
     }
 
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
@@ -129,6 +135,8 @@ async fn main() -> Result<()> {
 
     let mut state = RecordingState::new(config.marker_char.clone());
     let shutdown_notify = Arc::new(Notify::new());
+    let (browser_bridge, browser_bridge_handle) =
+        browser_bridge::start_server(shutdown_notify.clone()).await;
     let (hotkey_tx, mut hotkey_rx) = mpsc::channel::<hotkey::HotkeyEvent>(32);
 
     let hotkey_shutdown = shutdown_notify.clone();
@@ -165,10 +173,36 @@ async fn main() -> Result<()> {
     loop {
         tokio::select! {
             event = hotkey_rx.recv() => match event {
-                Some(hotkey::HotkeyEvent::Press) => match operating_mode {
-                    mode::Mode::Batch => handle_batch_press(&config, &mut state, &mut hotkey_rx).await,
-                    mode::Mode::Realtime => realtime_mode::handle_realtime_press(&config, &mut state, &mut hotkey_rx).await,
-                },
+                Some(hotkey::HotkeyEvent::Press) => {
+                    let active_window = window::active_window().await;
+                    if let Some(target) =
+                        native_stt::resolve_target(active_window.as_ref(), &browser_bridge).await
+                    {
+                        native_stt::handle_passthrough(
+                            &config,
+                            &mut state,
+                            &mut hotkey_rx,
+                            &shutdown_notify,
+                            target,
+                        )
+                        .await;
+                    } else {
+                        match operating_mode {
+                            mode::Mode::Batch => {
+                                handle_batch_press(&config, &mut state, &mut hotkey_rx).await
+                            }
+                            mode::Mode::Realtime => {
+                                realtime_mode::handle_realtime_press(
+                                    &config,
+                                    &mut state,
+                                    &mut hotkey_rx,
+                                    active_window,
+                                )
+                                .await
+                            }
+                        }
+                    }
+                }
                 Some(hotkey::HotkeyEvent::ReleaseStarted) => {
                     info!("ignoring hotkey release start without press")
                 }
@@ -190,13 +224,23 @@ async fn main() -> Result<()> {
     shutdown_notify.notify_one();
     drop(hotkey_rx);
     let _ = hotkey_handle.await;
+    if let Some(handle) = browser_bridge_handle {
+        let _ = handle.await;
+    }
     info!("voice-daemon shut down");
     Ok(())
 }
 
-fn run_command(command: String, args: impl Iterator<Item = String>) -> Result<()> {
+async fn run_command(command: String, args: impl Iterator<Item = String>) -> Result<()> {
     let args = args.collect::<Vec<_>>();
     match command.as_str() {
+        "browser-bridge" => {
+            // Chrome Native Messaging reserves stdout exclusively for framed JSON.
+            env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))
+                .target(env_logger::Target::Stderr)
+                .init();
+            browser_bridge::run_native_host().await
+        }
         "keyterms" => {
             let path = config::keyterms_path();
             match args.as_slice() {
@@ -225,7 +269,7 @@ fn run_command(command: String, args: impl Iterator<Item = String>) -> Result<()
 }
 
 fn usage() -> &'static str {
-    "Usage:\n  daapstt                 Start the voice daemon\n  daapstt keyterms        Manage keyterms interactively\n  daapstt keyterms list\n  daapstt keyterms add <term>\n  daapstt keyterms remove <term>\n  daapstt realtime on|off|status"
+    "Usage:\n  daapstt                 Start the voice daemon\n  daapstt browser-bridge  Run the Chrome Native Messaging bridge\n  daapstt keyterms        Manage keyterms interactively\n  daapstt keyterms list\n  daapstt keyterms add <term>\n  daapstt keyterms remove <term>\n  daapstt realtime on|off|status"
 }
 
 pub(crate) async fn begin_recording(
@@ -234,7 +278,7 @@ pub(crate) async fn begin_recording(
     show_marker: bool,
 ) -> bool {
     if config.mute_audio_outputs {
-        media::mute_unmuted_outputs(&mut state.output_mute_state).await;
+        state.mute_audio_outputs().await;
     }
     if show_marker {
         if let Err(e) = deliver::type_marker(&state.marker_char).await {

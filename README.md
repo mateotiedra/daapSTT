@@ -137,6 +137,22 @@ python3 -m unittest discover -s contrib/ibus/tests
 
 If native input is unavailable, focus an editable field and check the bridge service and the app's scoped launcher. Discord must run under XWayland for this path; native Wayland Discord remains deferred. `make install` does not install or enable the optional IBus services.
 
+### Built-in browser speech-to-text passthrough
+
+For websites that already have a built-in voice input shortcut, daapSTT can forward **Alt+Space** (or a mouse **Forward** hold) straight to the site instead of recording with ElevenLabs:
+
+- **Google Gemini** (`https://gemini.google.com/*`): sends **Ctrl+Shift+D** on press and **Ctrl+Shift+D** again after safe hotkey release.
+
+During passthrough, audio outputs are still muted while the hotkey is held (when `VOICE_MUTE_AUDIO_OUTPUTS` is enabled), while other apps' microphone capture streams remain unmuted so the browser can hear you. If the extension is disconnected, the tab does not match a rule, or focus is outside an editable field (for example the address bar), daapSTT falls back seamlessly to normal dictation.
+
+Install the Native Messaging host with:
+
+```bash
+make install-browser-bridge
+```
+
+Then open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, select `contrib/chrome-extension`, and refresh any open Gemini tab. See [contrib/chrome-extension/README.md](contrib/chrome-extension/README.md) for details and troubleshooting.
+
 ## Keyterms
 
 Keyterms help Scribe recognize names, product names, and other specialized vocabulary. By default, they are stored locally in `~/.config/voice-daemon/keyterms.txt`; set `VOICE_KEYTERMS_FILE` in the env file to use a different file. The keyterms file contains one trimmed phrase per line. Empty lines are ignored; terms are case-sensitive, deduplicated in insertion order, limited to 1,000 entries, and each term may contain at most 50 Unicode characters and five words. ElevenLabs does not accept `<`, `>`, `{`, `}`, `[`, `]`, or `\` in a term.

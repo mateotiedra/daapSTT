@@ -63,8 +63,8 @@ pub(crate) async fn handle_realtime_press(
     config: &config::Config,
     state: &mut RecordingState,
     hotkey_rx: &mut mpsc::Receiver<hotkey::HotkeyEvent>,
+    active_window: Option<crate::window::ActiveWindow>,
 ) {
-    let active_window = crate::window::active_window().await;
     let delivery = delivery_for_active_window(active_window.as_ref());
     match (delivery, active_window.as_ref()) {
         (RealtimeDelivery::Deferred, Some(_)) => {

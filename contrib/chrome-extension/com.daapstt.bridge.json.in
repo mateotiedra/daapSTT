@@ -1,0 +1,9 @@
+{
+  "name": "com.daapstt.bridge",
+  "description": "DaapSTT native messaging bridge for built-in browser speech-to-text passthrough",
+  "path": "@BRIDGE_PATH@",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://djeoblajgpcbmkikenefjilocncononi/"
+  ]
+}

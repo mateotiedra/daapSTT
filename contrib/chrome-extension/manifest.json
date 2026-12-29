@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "DaapSTT Browser Bridge",
+  "version": "0.1.0",
+  "description": "Reports active tab URL and editable field focus state to daapSTT so sites with built-in speech-to-text shortcuts can be used directly.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArzxThvCi9oswZ8yzRsTNuSykN6nztGTPtSFLVp2lPXDNM8TE8w/4TrDXRWV7FkjYm/LCmF4l6bbZC/gwcKgbTNbSEv685StTvu0lgFYIaEXN/OxuS30e5rrpB+LZlHfIATa2J3PCGvWZKnPWrLFem/7irjjppj8h/aSFKoudxahFkyJf9HRZQ8E6+MLuQYmDoDGBkYMCKMK7LQlajSx5Ccby/qNqj3X78YMjT3yDlJY641lpyreDCCuScsv7vDj0x0uexrn2tyaKal3BeGmYG0MCHCrzGWjUSkPZooOmxQ2Qx5KLUDvQgsOZuAWaRc0RZhCJp3lvpjB2Cky/AH+26wIDAQAB",
+  "permissions": [
+    "nativeMessaging",
+    "tabs"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://gemini.google.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "all_frames": false,
+      "run_at": "document_idle"
+    }
+  ]
+}
