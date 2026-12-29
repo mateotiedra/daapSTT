@@ -27,6 +27,8 @@ pub struct Config {
     pub mute_audio_outputs: bool,
     /// Whether to mute other apps' active microphone capture streams while recording.
     pub mute_other_mic_apps: bool,
+    /// Whether to pass the hotkey through to Antigravity CLI (`agy`) in Kitty via `/voice dictate`.
+    pub agy_native_stt: bool,
     /// File containing one keyterm per line.
     pub keyterms_path: PathBuf,
 }
@@ -70,6 +72,7 @@ impl Config {
             record_target: env::var("VOICE_RECORD_TARGET").ok(),
             mute_audio_outputs: env_flag("VOICE_MUTE_AUDIO_OUTPUTS", true),
             mute_other_mic_apps: env_flag("VOICE_MUTE_OTHER_MIC_APPS", true),
+            agy_native_stt: env_flag("VOICE_AGY_NATIVE_STT", false),
             keyterms_path: keyterms_path_from_env(),
         })
     }
@@ -89,15 +92,19 @@ fn keyterms_path_from_env() -> PathBuf {
 }
 
 fn env_flag(name: &str, default: bool) -> bool {
-    env::var(name)
-        .ok()
-        .map(|value| {
-            !matches!(
-                value.to_ascii_lowercase().as_str(),
-                "false" | "0" | "no" | "off"
-            )
-        })
-        .unwrap_or(default)
+    let value = env::var(name).ok();
+    parse_env_flag(value.as_deref(), default)
+}
+
+fn parse_env_flag(value: Option<&str>, default: bool) -> bool {
+    let Some(trimmed) = value.map(str::trim).filter(|s| !s.is_empty()) else {
+        return default;
+    };
+    match trimmed.to_ascii_lowercase().as_str() {
+        "true" | "1" | "yes" | "on" => true,
+        "false" | "0" | "no" | "off" => false,
+        _ => default,
+    }
 }
 
 fn default_keyterms_path() -> PathBuf {
@@ -171,5 +178,24 @@ mod tests {
     fn blank_keyterms_path_uses_the_default() {
         assert_eq!(keyterms_path_from(None), default_keyterms_path());
         assert_eq!(keyterms_path_from(Some("  \t")), default_keyterms_path());
+    }
+
+    #[test]
+    fn parse_env_flag_handles_defaults_truthy_falsy_and_unknown_values() {
+        assert!(parse_env_flag(None, true));
+        assert!(!parse_env_flag(None, false));
+        assert!(parse_env_flag(Some("  \t "), true));
+        assert!(!parse_env_flag(Some(""), false));
+
+        for value in ["true", "TRUE", " 1 ", "Yes", "on"] {
+            assert!(parse_env_flag(Some(value), false), "{value}");
+            assert!(parse_env_flag(Some(value), true), "{value}");
+        }
+        for value in ["false", "FALSE", " 0 ", "No", "off"] {
+            assert!(!parse_env_flag(Some(value), true), "{value}");
+            assert!(!parse_env_flag(Some(value), false), "{value}");
+        }
+        assert!(parse_env_flag(Some("maybe"), true));
+        assert!(!parse_env_flag(Some("maybe"), false));
     }
 }

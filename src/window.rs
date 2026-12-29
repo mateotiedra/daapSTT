@@ -8,6 +8,7 @@ pub struct ActiveWindow {
     pub class: String,
     pub xwayland: bool,
     pub title: Option<String>,
+    pub pid: Option<u32>,
 }
 
 /// Extracts the active window metadata from `hyprctl -j activewindow` output.
@@ -23,6 +24,11 @@ fn window_from_hyprctl(output: &str) -> Option<ActiveWindow> {
             .get("title")
             .and_then(serde_json::Value::as_str)
             .map(str::to_owned),
+        pid: window
+            .get("pid")
+            .and_then(serde_json::Value::as_u64)
+            .and_then(|pid| u32::try_from(pid).ok())
+            .filter(|&pid| pid > 0),
     })
 }
 
@@ -111,6 +117,11 @@ pub fn is_chrome_class(class: Option<&str>) -> bool {
     })
 }
 
+/// Whether a window class identifies the Kitty terminal emulator.
+pub fn is_kitty_class(class: Option<&str>) -> bool {
+    class.is_some_and(|class| class.eq_ignore_ascii_case("kitty"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -118,11 +129,14 @@ mod tests {
     #[test]
     fn extracts_valid_active_window_metadata() {
         assert_eq!(
-            window_from_hyprctl(r#"{"class":"Google-chrome","title":"field","xwayland":true}"#),
+            window_from_hyprctl(
+                r#"{"class":"Google-chrome","title":"field","xwayland":true,"pid":4459}"#
+            ),
             Some(ActiveWindow {
                 class: "Google-chrome".to_owned(),
                 xwayland: true,
                 title: Some("field".to_owned()),
+                pid: Some(4459),
             })
         );
         assert_eq!(window_from_hyprctl("not json"), None);
@@ -133,6 +147,16 @@ mod tests {
                 class: "firefox".to_owned(),
                 xwayland: false,
                 title: None,
+                pid: None,
+            })
+        );
+        assert_eq!(
+            window_from_hyprctl(r#"{"class":"kitty","pid":0}"#),
+            Some(ActiveWindow {
+                class: "kitty".to_owned(),
+                xwayland: false,
+                title: None,
+                pid: None,
             })
         );
     }
@@ -197,5 +221,16 @@ mod tests {
             assert!(!is_chrome_class(Some(class)), "{class}");
         }
         assert!(!is_chrome_class(None));
+    }
+
+    #[test]
+    fn kitty_matching_is_exact_and_ascii_case_insensitive() {
+        for class in ["kitty", "Kitty", "KITTY"] {
+            assert!(is_kitty_class(Some(class)), "{class}");
+        }
+        for class in ["kitty-drop", "alacritty", ""] {
+            assert!(!is_kitty_class(Some(class)), "{class}");
+        }
+        assert!(!is_kitty_class(None));
     }
 }

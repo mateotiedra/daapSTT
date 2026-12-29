@@ -6,6 +6,7 @@ fn supported_apps_route_to_ime_before_the_xwayland_fallback() {
         class: class.to_owned(),
         xwayland,
         title: None,
+        pid: None,
     };
 
     for class in [

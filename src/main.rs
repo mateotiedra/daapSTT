@@ -8,6 +8,7 @@ mod deliver;
 mod hotkey;
 mod ime;
 mod keyterms;
+mod kitty;
 mod live_text;
 mod media;
 mod mic;
@@ -175,8 +176,12 @@ async fn main() -> Result<()> {
             event = hotkey_rx.recv() => match event {
                 Some(hotkey::HotkeyEvent::Press) => {
                     let active_window = window::active_window().await;
-                    if let Some(target) =
-                        native_stt::resolve_target(active_window.as_ref(), &browser_bridge).await
+                    if let Some(target) = native_stt::resolve_target(
+                        active_window.as_ref(),
+                        &browser_bridge,
+                        config.agy_native_stt,
+                    )
+                    .await
                     {
                         native_stt::handle_passthrough(
                             &config,
