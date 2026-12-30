@@ -89,10 +89,11 @@ pub fn match_browser_target(context: &BrowserContext) -> Option<NativeSttTarget>
 pub async fn resolve_target(
     active_window: Option<&ActiveWindow>,
     bridge: &BrowserBridge,
+    gemini_native_stt: bool,
     agy_native_stt: bool,
 ) -> Option<NativeSttTarget> {
     let window = active_window?;
-    if crate::window::is_chrome_class(Some(&window.class)) {
+    if gemini_native_stt && crate::window::is_chrome_class(Some(&window.class)) {
         let context = bridge.query_target(window.title.as_deref()).await?;
         return match_browser_target(&context);
     }
@@ -274,6 +275,18 @@ mod tests {
         ] {
             assert_eq!(match_browser_target(&ctx(url, true, true)), None, "{url}");
         }
+    }
+
+    #[tokio::test]
+    async fn resolve_target_returns_none_for_chrome_when_gemini_native_stt_is_disabled() {
+        let window = ActiveWindow {
+            class: "google-chrome".to_owned(),
+            xwayland: false,
+            title: Some("Google Gemini - Google Chrome".to_owned()),
+            pid: None,
+        };
+        let bridge = BrowserBridge::empty();
+        assert_eq!(resolve_target(Some(&window), &bridge, false, false).await, None);
     }
 
     #[tokio::test]

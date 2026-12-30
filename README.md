@@ -141,7 +141,7 @@ If native input is unavailable, focus an editable field and check the bridge ser
 
 For apps and websites that already have a built-in voice input flow, daapSTT can forward **Alt+Space** (or a mouse **Forward** hold) straight to them instead of recording with ElevenLabs:
 
-- **Google Gemini** (`https://gemini.google.com/*`): sends **Ctrl+Shift+D** on press and **Ctrl+Shift+D** again after safe hotkey release.
+- **Google Gemini** (`https://gemini.google.com/*`): disabled by default; set `VOICE_GEMINI_NATIVE_STT=true` in `~/.config/voice-daemon/env` and restart `voice-daemon` to enable. Sends **Ctrl+Shift+D** on press and **Ctrl+Shift+D** again after safe hotkey release.
 - **Antigravity CLI (`agy`) in Kitty**: disabled by default; set `VOICE_AGY_NATIVE_STT=true` in `~/.config/voice-daemon/env` and restart `voice-daemon` to enable. Sends `/voice dictate` + **Enter** on press and **Enter** on release via Kitty remote control (`allow_remote_control yes` and `listen_on unix:/tmp/kitty-{kitty_pid}`). Activates only when `agy` is the foreground process of the active Kitty pane with an empty visible prompt box; falls back to normal daapSTT dictation when draft text is already present, an overlay is open, or another program is focused.
 
 During passthrough, audio outputs are still muted while the hotkey is held (when `VOICE_MUTE_AUDIO_OUTPUTS` is enabled), while other apps' microphone capture streams remain unmuted so the target app can hear you. If the browser extension is disconnected, the tab does not match a rule, focus is outside an editable field (for example the address bar), or Kitty remote control is unavailable, daapSTT falls back seamlessly to normal dictation.
@@ -192,6 +192,7 @@ Set these variables in `~/.config/voice-daemon/env`:
 | `VOICE_RECORD_TARGET` | *(default source)* | Optional PipeWire target node ID for `pw-record` |
 | `VOICE_MUTE_AUDIO_OUTPUTS` | `true` | Mute all available audio outputs during dictation; set to `false` to disable |
 | `VOICE_MUTE_OTHER_MIC_APPS` | `true` | Mute other apps' active microphone streams during dictation; set to `false` to disable |
+| `VOICE_GEMINI_NATIVE_STT` | `false` | Enable native `Ctrl+Shift+D` passthrough for Google Gemini in Chrome; set to `true` to enable |
 | `VOICE_AGY_NATIVE_STT` | `false` | Enable native `/voice dictate` passthrough for Antigravity CLI (`agy`) in Kitty; set to `true` to enable |
 | `VOICE_KEYTERMS_FILE` | `~/.config/voice-daemon/keyterms.txt` | File containing one keyterm per line; keyterm commands use this path |
 

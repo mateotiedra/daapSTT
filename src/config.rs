@@ -27,6 +27,8 @@ pub struct Config {
     pub mute_audio_outputs: bool,
     /// Whether to mute other apps' active microphone capture streams while recording.
     pub mute_other_mic_apps: bool,
+    /// Whether to pass the hotkey through to Google Gemini's built-in speech-to-text shortcut in Chrome.
+    pub gemini_native_stt: bool,
     /// Whether to pass the hotkey through to Antigravity CLI (`agy`) in Kitty via `/voice dictate`.
     pub agy_native_stt: bool,
     /// File containing one keyterm per line.
@@ -72,6 +74,7 @@ impl Config {
             record_target: env::var("VOICE_RECORD_TARGET").ok(),
             mute_audio_outputs: env_flag("VOICE_MUTE_AUDIO_OUTPUTS", true),
             mute_other_mic_apps: env_flag("VOICE_MUTE_OTHER_MIC_APPS", true),
+            gemini_native_stt: env_flag("VOICE_GEMINI_NATIVE_STT", false),
             agy_native_stt: env_flag("VOICE_AGY_NATIVE_STT", false),
             keyterms_path: keyterms_path_from_env(),
         })

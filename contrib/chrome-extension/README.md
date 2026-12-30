@@ -4,7 +4,7 @@ Connects Google Chrome to the running `daapstt` daemon so pressing **Alt+Space**
 
 Currently supported sites:
 
-- **Google Gemini** (`https://gemini.google.com/*`): sends `Ctrl+Shift+D` on press and `Ctrl+Shift+D` again on safe hotkey release.
+- **Google Gemini** (`https://gemini.google.com/*`): disabled by default; set `VOICE_GEMINI_NATIVE_STT=true` in `~/.config/voice-daemon/env` and restart `voice-daemon` to enable. Sends `Ctrl+Shift+D` on press and `Ctrl+Shift+D` again on safe hotkey release.
 
 Audio outputs are still muted while the hotkey is held; other apps' microphone capture streams are left unmuted so Chrome can hear your voice. Outside matching URLs or focused editable fields (for example the address bar or non-matching tabs), daapSTT falls back to normal dictation.
 

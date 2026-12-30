@@ -179,6 +179,7 @@ async fn main() -> Result<()> {
                     if let Some(target) = native_stt::resolve_target(
                         active_window.as_ref(),
                         &browser_bridge,
+                        config.gemini_native_stt,
                         config.agy_native_stt,
                     )
                     .await
